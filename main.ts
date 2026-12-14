@@ -474,7 +474,7 @@ export default class TomosPublisherPlugin extends Plugin {
       const frontMatterEnd = rewritten.startsWith("---\n") ? rewritten.indexOf("\n---", 4) : -1;
       if (frontMatterEnd > 0) {
         const frontMatter = rewritten.slice(4, frontMatterEnd);
-        const visibilityMatch = /^visibility:\\s*(.*)$/m.exec(frontMatter);
+        const visibilityMatch = /^visibility:\s*(.*)$/m.exec(frontMatter);
         if (!visibilityMatch) {
           rewritten = rewritten.slice(0, frontMatterEnd) + `\nvisibility: ${this.settings.membersVisibility}` + rewritten.slice(frontMatterEnd);
         } else if (visibilityMatch[1].trim() === "") {
