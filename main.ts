@@ -10,6 +10,7 @@ interface TomosPublisherSettings {
   tomosUrl: string;
   token: string;
   articleFolder: string;
+  membersVisibility: "" | "public" | "followers" | "mutual";
 }
 
 interface PreparedImage {
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS: TomosPublisherSettings = {
   tomosUrl: "",
   token: "",
   articleFolder: "",
+  membersVisibility: "",
 };
 
 const TOMOS_MARKDOWN_GUIDE_URL = "https://tomoswords.org/docs/markdown/";
@@ -60,6 +62,8 @@ date:
 # BlueskyカードなどのOGP画像を指定する場合は、Vault内画像または公開画像URLを指定します
 image:
 draft: false
+# Membersサイトでは公開範囲を必要な場合だけ選択します
+# visibility: public / followers / mutual
 tags:
   - 日記
   - Tomos
@@ -466,6 +470,19 @@ export default class TomosPublisherPlugin extends Plugin {
     for (const replacement of replacements) {
       rewritten = rewritten.slice(0, replacement.start) + replacement.text + rewritten.slice(replacement.end);
     }
+    if (["public", "followers", "mutual"].includes(this.settings.membersVisibility)) {
+      const frontMatterEnd = rewritten.startsWith("---\n") ? rewritten.indexOf("\n---", 4) : -1;
+      if (frontMatterEnd > 0) {
+        const frontMatter = rewritten.slice(4, frontMatterEnd);
+        const visibilityMatch = /^visibility:\\s*(.*)$/m.exec(frontMatter);
+        if (!visibilityMatch) {
+          rewritten = rewritten.slice(0, frontMatterEnd) + `\nvisibility: ${this.settings.membersVisibility}` + rewritten.slice(frontMatterEnd);
+        } else if (visibilityMatch[1].trim() === "") {
+          const lineStart = 4 + visibilityMatch.index;
+          rewritten = rewritten.slice(0, lineStart) + `visibility: ${this.settings.membersVisibility}` + rewritten.slice(lineStart + visibilityMatch[0].length);
+        }
+      }
+    }
 
     return { content: rewritten, images: Array.from(images.values()) };
   }
@@ -694,6 +711,8 @@ export default class TomosPublisherPlugin extends Plugin {
       tomosUrl: isRecord(saved) && typeof saved.tomosUrl === "string" ? saved.tomosUrl : DEFAULT_SETTINGS.tomosUrl,
       token: isRecord(saved) && typeof saved.token === "string" ? saved.token : DEFAULT_SETTINGS.token,
       articleFolder: isRecord(saved) && typeof saved.articleFolder === "string" ? saved.articleFolder : DEFAULT_SETTINGS.articleFolder,
+      membersVisibility: isRecord(saved) && ["public", "followers", "mutual"].includes(String(saved.membersVisibility))
+        ? saved.membersVisibility as TomosPublisherSettings["membersVisibility"] : "",
     };
   }
 
@@ -730,6 +749,20 @@ class TomosPublisherSettingTab extends PluginSettingTab {
         }));
     }
     if (this.plugin.settings.target === "core") {
+    new Setting(containerEl).setName("記事の公開範囲")
+      .setDesc("Front Matterで指定した公開範囲は維持されます。未指定の記事にだけ、この設定を付けて送信します。サイト全体の上限はTomos Coreが強制します。")
+      .addDropdown((dropdown) => {
+        dropdown.addOption("", "サイト設定に従う／既存設定を維持")
+          .addOption("public", "一般公開")
+          .addOption("followers", "フォロワー限定")
+          .addOption("mutual", "相互フォロー限定")
+          .setValue(this.plugin.settings.membersVisibility)
+          .onChange(async (value) => {
+            this.plugin.settings.membersVisibility = ["public", "followers", "mutual"].includes(value)
+              ? value as TomosPublisherSettings["membersVisibility"] : "";
+            await this.plugin.saveSettings();
+          });
+      });
     new Setting(containerEl)
       .setName("Tomos URL")
       .setDesc("例: https://tomoswords.org/dev/")
