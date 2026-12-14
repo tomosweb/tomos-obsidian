@@ -64,6 +64,16 @@ const file=new api.TFile('article.md');
 globalThis.fixtureApp={vault:{on:()=>({}),read:async()=>original},workspace:{getActiveFile:()=>file}};
 const plugin=new PublisherPlugin();await plugin.onload();assert.equal(plugin.settings.target,'core');assert.equal(plugin.settings.token,'CORE_TOKEN');assert.equal(plugin.settings.tomosUrl,'https://example.com/tomos');
 assert.equal(plugin.settings.github,null);
+plugin.settings.membersVisibility='followers';
+const plainVisibility=await plugin.preparePost('Plain Markdown without metadata\n',file);
+assert(plainVisibility.content.startsWith('---\nvisibility: followers\n---\n'));
+
+const blankVisibility=await plugin.preparePost('---\ntitle: Sample\nvisibility:\n---\n\nBody\n',file);
+assert(blankVisibility.content.includes('visibility: followers'));
+plugin.settings.membersVisibility='public';
+const explicitVisibility=await plugin.preparePost('---\ntitle: Sample\nvisibility: mutual\n---\n\nBody\n',file);
+assert(explicitVisibility.content.includes('visibility: mutual'));
+assert(!explicitVisibility.content.includes('visibility: public'));
 let vaultWrites=0;globalThis.fixtureApp.vault.modify=async()=>{vaultWrites++};
 // Core helper remains unchanged; request path and auth remain the dedicated Core contract.
 calls=[];globalThis.transport=async a=>{calls.push(a);return reply({state:'published'})};await plugin.testConnection();assert.equal(calls[0].url,'https://example.com/tomos/post/inbox/api/');assert.equal(calls[0].headers['X-Tomos-Token'],'CORE_TOKEN');
