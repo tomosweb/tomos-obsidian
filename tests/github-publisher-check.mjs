@@ -65,6 +65,9 @@ globalThis.fixtureApp={vault:{on:()=>({}),read:async()=>original},workspace:{get
 const plugin=new PublisherPlugin();await plugin.onload();assert.equal(plugin.settings.target,'core');assert.equal(plugin.settings.token,'CORE_TOKEN');assert.equal(plugin.settings.tomosUrl,'https://example.com/tomos');
 assert.equal(plugin.settings.github,null);
 plugin.settings.membersVisibility='followers';
+const plainVisibility=await plugin.preparePost('Plain Markdown without metadata\\n',file);
+assert(plainVisibility.content.startsWith('---\\nvisibility: followers\\n---\\n'));
+
 const blankVisibility=await plugin.preparePost('---\ntitle: Sample\nvisibility:\n---\n\nBody\n',file);
 assert(blankVisibility.content.includes('visibility: followers'));
 plugin.settings.membersVisibility='public';
