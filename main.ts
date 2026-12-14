@@ -477,10 +477,15 @@ export default class TomosPublisherPlugin extends Plugin {
         const visibilityMatch = /^visibility:\s*(.*)$/m.exec(frontMatter);
         if (!visibilityMatch) {
           rewritten = rewritten.slice(0, frontMatterEnd) + `\nvisibility: ${this.settings.membersVisibility}` + rewritten.slice(frontMatterEnd);
-        } else if (visibilityMatch[1].trim() === "") {
-          const lineStart = 4 + visibilityMatch.index;
-          rewritten = rewritten.slice(0, lineStart) + `visibility: ${this.settings.membersVisibility}` + rewritten.slice(lineStart + visibilityMatch[0].length);
+        } else {
+          const existingValue = visibilityMatch[1].replace(/\s+#.*$/, "").trim();
+          if (existingValue === "" || existingValue === "\"\"" || existingValue === "''") {
+            const lineStart = 4 + visibilityMatch.index;
+            rewritten = rewritten.slice(0, lineStart) + `visibility: ${this.settings.membersVisibility}` + rewritten.slice(lineStart + visibilityMatch[0].length);
+          }
         }
+      } else {
+        rewritten = `---\nvisibility: ${this.settings.membersVisibility}\n---\n\n` + rewritten;
       }
     }
 
