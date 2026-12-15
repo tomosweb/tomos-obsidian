@@ -120,7 +120,7 @@ export class GithubConnector {
     }
     pending.busy = true;
     try {
-      const result = await apiRequest("connect/exchange.php", "", { client: "publisher", code, state, code_verifier: pending.verifier }, undefined, undefined, {}, this.t);
+      const result = await apiRequest("connect/exchange.php", "", { client: "publisher", code, state, code_verifier: pending.verifier }, undefined, {}, this.t);
       if (pending.epoch !== this.epoch) return; this.pending = null;
       if (typeof result.discovery_grant !== "string") throw new Error(this.t("github.detailsMissing"));
       const discovery = result.discovery_grant;
@@ -148,7 +148,7 @@ export class GithubConnector {
         if (busy || epoch !== this.epoch) return; busy = true; button.setDisabled(true);
         try {
           validateRelativePath(root, false, this.t);
-          const result = await apiRequest("connect/bind.php", discovery, { repository_id: selected.id, branch, content_root: root }, undefined, undefined, {}, this.t);
+          const result = await apiRequest("connect/bind.php", discovery, { repository_id: selected.id, branch, content_root: root }, undefined, {}, this.t);
           if (epoch !== this.epoch) return; const r = result.repository;
           if (typeof result.publish_grant !== "string" || !record(r) || typeof r.id !== "number" || typeof r.full_name !== "string"
             || typeof r.branch !== "string" || typeof r.content_root !== "string") throw new Error(this.t("github.repositoryInfoMissing"));
