@@ -724,7 +724,7 @@ export default class TomosPublisherPlugin extends Plugin {
   }
 
   private showSendResult(status: number, serverMessage = ""): void {
-    if (this.settings.uiLanguage === "en" && /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(serverMessage)) serverMessage = "";
+    if (this.settings.uiLanguage === "en" && /[\u3040-\u30ff\u3400-\u9fff]/.test(serverMessage)) serverMessage = "";
     if (status >= 200 && status < 300) {
       new Notice(this.t("notice.sent"));
     } else if (serverMessage !== "") {
