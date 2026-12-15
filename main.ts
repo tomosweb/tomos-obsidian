@@ -301,7 +301,7 @@ export default class TomosPublisherPlugin extends Plugin {
     const requestId = this.createRequestId();
     try {
       const content = await this.app.vault.read(file);
-      const prepared = await this.preparePost(content.replace(/\r/g, ""), file);
+      const prepared = await this.preparePost(content.split("\r").join(""), file);
 
       if (prepared.images.length === 0) {
         const response = await this.postJson({
