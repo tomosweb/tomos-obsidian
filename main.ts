@@ -2,6 +2,7 @@ import { App, Notice, Plugin, PluginSettingTab, RequestUrlResponse, Setting, TFi
 
 import { GithubConnection, GithubPublication, GithubConnector, publishGithub, githubScope } from "./github";
 import { optimizeImage } from "./imageOptimization";
+import { browserLanguage, translate } from "./i18n";
 
 interface TomosPublisherSettings {
   target: "core" | "github";
@@ -10,6 +11,7 @@ interface TomosPublisherSettings {
   tomosUrl: string;
   token: string;
   articleFolder: string;
+  uiLanguage: string;
 }
 
 interface PreparedImage {
@@ -37,6 +39,7 @@ const DEFAULT_SETTINGS: TomosPublisherSettings = {
   tomosUrl: "",
   token: "",
   articleFolder: "",
+  uiLanguage: "ja",
 };
 
 const TOMOS_MARKDOWN_GUIDE_URL = "https://tomoswords.org/docs/markdown/";
@@ -123,7 +126,7 @@ export default class TomosPublisherPlugin extends Plugin {
 
     this.addCommand({
       id: "create-tomos-article",
-      name: "Tomos記事を新規作成",
+      name: this.t("command.create"),
       callback: async () => {
         await this.createTomosArticle();
       }
@@ -131,7 +134,7 @@ export default class TomosPublisherPlugin extends Plugin {
 
     this.addCommand({
       id: "open-tomos-markdown-guide",
-      name: "Tomos用Markdownの書き方を開く",
+      name: this.t("command.guide"),
       callback: () => {
         this.openMarkdownGuide();
       }
@@ -139,19 +142,21 @@ export default class TomosPublisherPlugin extends Plugin {
 
     this.addCommand({
       id: "upload-current-markdown-to-tomos",
-      name: "Tomosへ送信",
+      name: this.t("command.send"),
       callback: async () => {
         await this.sendCurrentFileToTomos();
       }
     });
 
-    this.addRibbonIcon("send", "Tomosへ送信", async () => {
+    this.addRibbonIcon("send", this.t("command.send"), async () => {
       await this.sendCurrentFileToTomos();
     });
 
     this.settingTab = new TomosPublisherSettingTab(this.app, this);
     this.addSettingTab(this.settingTab);
   }
+
+  t(key: string, variables: Record<string, string | number> = {}): string { return translate(key, this.settings.uiLanguage, variables); }
 
   onunload(): void { this.githubConnector?.cancel(); }
 
@@ -161,9 +166,9 @@ export default class TomosPublisherPlugin extends Plugin {
     try {
       const file = await this.app.vault.create(path, TOMOS_ARTICLE_TEMPLATE);
       await this.app.workspace.getLeaf(false).openFile(file);
-      new Notice("Tomos記事を作成しました。");
+      new Notice(this.t("notice.articleCreated"));
     } catch {
-      new Notice("Tomos: 記事を作成できませんでした。");
+      new Notice(`Tomos: ${this.t("notice.articleCreateFailed")}`);
     }
   }
 
@@ -194,13 +199,13 @@ export default class TomosPublisherPlugin extends Plugin {
 
   private validateSettings(): string | null {
     const tomosUrl = this.settings.tomosUrl.trim();
-    if (!/^https:\/\/[^\s]+$/i.test(tomosUrl)) return "Tomos URLはhttps://で始まるURLを設定してください。";
-    if (this.settings.token.trim() === "") return "投稿用トークンが未設定です。";
+    if (!/^https:\/\/[^\s]+$/i.test(tomosUrl)) return this.t("error.invalidUrl");
+    if (this.settings.token.trim() === "") return this.t("error.tokenMissing");
     try {
       const url = new URL(tomosUrl);
-      if (url.username || url.password || url.hash) return "Tomos URLが正しくありません。";
+      if (url.username || url.password || url.hash) return this.t("error.badUrl");
     } catch {
-      return "Tomos URLが正しくありません。";
+      return this.t("error.badUrl");
     }
     return null;
   }
@@ -224,14 +229,14 @@ export default class TomosPublisherPlugin extends Plugin {
         throw: false,
       });
       if (response.status === 200) {
-        new Notice("Tomos接続テストに成功しました。");
+        new Notice(this.t("notice.connectionSuccess"));
       } else if (response.status === 401) {
-        new Notice("Tomos: 認証に失敗しました。");
+        new Notice(`Tomos: ${this.t("error.authentication")}`);
       } else {
-        new Notice("Tomos: 接続テストに失敗しました。");
+        new Notice(`Tomos: ${this.t("error.connectionTest")}`);
       }
     } catch {
-      new Notice("Tomos: Tomos URLを確認してください。");
+      new Notice(`Tomos: ${this.t("error.checkUrl")}`);
     }
   }
 
@@ -248,7 +253,7 @@ export default class TomosPublisherPlugin extends Plugin {
 
     const file = this.app.workspace.getActiveFile();
     if (!(file instanceof TFile) || file.extension.toLowerCase() !== "md") {
-      new Notice("Tomos: Markdownファイルを開いてください。");
+      new Notice(`Tomos: ${this.t("error.openMarkdown")}`);
       return;
     }
 
@@ -290,7 +295,7 @@ export default class TomosPublisherPlugin extends Plugin {
       const startJson: unknown = start.json;
       uploadId = isRecord(startJson) && typeof startJson.upload_id === "string" ? startJson.upload_id : "";
       if (uploadId === "") {
-        throw new Error("画像の送信準備情報を受け取れませんでした。");
+        throw new Error(this.t("error.imagePreparation"));
       }
 
       for (const image of prepared.images) {
@@ -308,7 +313,7 @@ export default class TomosPublisherPlugin extends Plugin {
       await this.showPublishResult(requestId);
     } catch (error: unknown) {
       if (uploadId !== "") await this.cancelImageUpload(uploadId);
-      const message = error instanceof Error ? error.message : "Markdownを送信できませんでした。";
+      const message = error instanceof Error ? error.message : this.t("error.sendMarkdown");
       new Notice(`Tomos: ${message}`);
     } finally {
       this.sendingFiles.delete(fileKey);
@@ -317,10 +322,10 @@ export default class TomosPublisherPlugin extends Plugin {
 
   private async sendCurrentFileToGithub(): Promise<void> {
     const connection = this.settings.github;
-    if (!connection) { new Notice("Tomos: 設定でGitHubに接続してください。"); return; }
+    if (!connection) { new Notice(`Tomos: ${this.t("error.githubConnectSettings")}`); return; }
     const file = this.app.workspace.getActiveFile();
     if (!(file instanceof TFile) || file.extension.toLowerCase() !== "md") {
-      new Notice("Tomos: Markdownファイルを開いてください。"); return;
+      new Notice(`Tomos: ${this.t("error.openMarkdown")}`); return;
     }
     if (this.githubSending || this.sendingFiles.has(file.path)) return;
     this.githubSending = true;
@@ -329,7 +334,7 @@ export default class TomosPublisherPlugin extends Plugin {
       const content = await this.app.vault.read(file);
       const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
       const metadata: unknown = front ? parseYaml(front[1]) : {};
-      if (metadata !== null && !isRecord(metadata)) throw new Error("Front Matterを確認してください。");
+      if (metadata !== null && !isRecord(metadata)) throw new Error(this.t("error.frontMatter"));
       const folder = isRecord(metadata) && typeof metadata.folder === "string" ? metadata.folder.trim() : "";
       const draft = isRecord(metadata) && metadata.draft === true;
       const prepared = await this.preparePost(content.replace(/\r\n/g, "\n"), file);
@@ -341,9 +346,9 @@ export default class TomosPublisherPlugin extends Plugin {
       delete this.settings.githubPublications[key];
       this.settings.githubPublications[currentKey] = result;
       await this.saveSettings();
-      new Notice(draft ? "GitHubへ下書きを送信しました。" : "GitHubへ投稿しました。公開サイトへの反映には少し時間がかかります。");
+      new Notice(draft ? this.t("notice.githubDraft") : this.t("notice.githubPublished"));
     } catch (error: unknown) {
-      new Notice(`Tomos: ${error instanceof Error ? error.message : "GitHubへ投稿できませんでした。"}`);
+      new Notice(`Tomos: ${error instanceof Error ? error.message : this.t("error.githubPublish")}`);
     } finally {
       this.githubSending = false;
     }
@@ -446,7 +451,7 @@ export default class TomosPublisherPlugin extends Plugin {
       if (target === "") continue;
       const imageFile = this.resolveLocalImage(target, sourceFile);
       if (!imageFile) {
-        throw new Error(`画像「${target}」がVault内に見つかりません。`);
+        throw new Error(this.t("error.imageNotFound", { name: target }));
       }
       const preparedImage = await this.prepareImage(imageFile);
       images.set(preparedImage.name, preparedImage);
@@ -458,7 +463,7 @@ export default class TomosPublisherPlugin extends Plugin {
     }
 
     if (images.size > MAX_IMAGE_COUNT) {
-      throw new Error(`画像は${MAX_IMAGE_COUNT}点まで送信できます。`);
+      throw new Error(this.t("error.imageLimit", { count: MAX_IMAGE_COUNT }));
     }
 
     let rewritten = content;
@@ -495,10 +500,10 @@ export default class TomosPublisherPlugin extends Plugin {
 
   private async prepareImage(file: TFile): Promise<PreparedImage> {
     const format = IMAGE_EXTENSIONS[file.extension.toLowerCase()];
-    if (!format) throw new Error(`画像「${file.name}」の形式には対応していません。`);
+    if (!format) throw new Error(this.t("error.unsupportedImage", { name: file.name }));
     const original = await this.app.vault.readBinary(file);
-    if (original.byteLength <= 0) throw new Error(`画像「${file.name}」が空です。`);
-    if (original.byteLength > MAX_IMAGE_BYTES) throw new Error(`画像「${file.name}」は10MB以下にしてください。`);
+    if (original.byteLength <= 0) throw new Error(this.t("error.emptyImage", { name: file.name }));
+    if (original.byteLength > MAX_IMAGE_BYTES) throw new Error(this.t("error.imageSize", { name: file.name }));
     const data = await optimizeImage(original, format.mimeType);
     const webCrypto: Crypto = globalThis.crypto;
     const digest: ArrayBuffer = await webCrypto.subtle.digest("SHA-256", data);
@@ -538,14 +543,14 @@ export default class TomosPublisherPlugin extends Plugin {
           throw: false,
         });
       } catch {
-        new Notice("Tomosへ送信しました。公開結果はTomos側で確認してください。");
+        new Notice(this.t("notice.sentCheckResult"));
         return;
       }
 
       if (response.status === 200) {
         const status = this.publisherStatus(response);
         if (status === null) {
-          new Notice("Tomosへ送信しました。");
+          new Notice(this.t("notice.sent"));
           return;
         }
         if (status.state === "received" || status.state === "receiving_images") {
@@ -562,15 +567,15 @@ export default class TomosPublisherPlugin extends Plugin {
       }
 
       if (response.status === 401) {
-        new Notice("Tomos: 公開結果の確認時に認証に失敗しました。");
+        new Notice(`Tomos: ${this.t("error.statusAuthentication")}`);
         return;
       }
 
-      new Notice("Tomosへ送信しました。公開結果はTomos側で確認してください。");
+      new Notice(this.t("notice.sentCheckResult"));
       return;
     }
 
-    new Notice("Tomosへ送信しました。公開結果はTomos側で確認してください。");
+    new Notice(this.t("notice.sentCheckResult"));
   }
 
   private publisherStatus(response: RequestUrlResponse): PublisherStatusPayload | null {
@@ -591,40 +596,40 @@ export default class TomosPublisherPlugin extends Plugin {
       const socialMessage = status.social && typeof status.social.message === "string" ? status.social.message : "";
 
       if (socialStatus === "success") {
-        new Notice("Tomosへ公開し、Blueskyにも投稿しました。");
+        new Notice(this.t("notice.publishedBluesky"));
         return;
       }
       if (socialStatus === "failed") {
-        new Notice(`Tomosへ公開しました。Blueskyには投稿していません。${socialMessage}`);
+        new Notice(this.t("notice.publishedNoSocial", { message: socialMessage }));
         return;
       }
       if (socialStatus === "skipped" && socialCode === "already_posted") {
-        new Notice(`Tomosへ公開しました。Blueskyには再投稿していません。${socialMessage}`);
+        new Notice(this.t("notice.publishedNoReshare", { message: socialMessage }));
         return;
       }
 
-      new Notice("Tomosへ公開しました。");
+      new Notice(this.t("notice.published"));
       return;
     }
 
     if (status.state === "already_published") {
-      new Notice("Tomos: 同じ内容の記事はすでに公開済みです。");
+      new Notice(`Tomos: ${this.t("error.alreadyPublished")}`);
       return;
     }
     if (status.state === "draft") {
-      new Notice("Tomosへ下書きとして送信しました。");
+      new Notice(this.t("notice.draftSent"));
       return;
     }
     if (status.state === "needs_attention") {
-      new Notice(`Tomosへ送信しました。${status.message || "Tomos Postで確認してください。"}`);
+      new Notice(this.t("notice.statusMessage", { message: status.message || (this.settings.uiLanguage === "en" ? "Check Tomos Post." : "Tomos Postで確認してください。") }));
       return;
     }
     if (status.state === "error") {
-      new Notice(`Tomos: ${status.message || "公開結果を確認できませんでした。"}`);
+      new Notice(`Tomos: ${status.message || this.t("error.statusUnknown")}`);
       return;
     }
 
-    new Notice("Tomosへ送信しました。");
+    new Notice(this.t("notice.sent"));
   }
 
   private async delay(milliseconds: number): Promise<void> {
@@ -663,15 +668,15 @@ export default class TomosPublisherPlugin extends Plugin {
 
   private showSendResult(status: number, serverMessage = ""): void {
     if (status >= 200 && status < 300) {
-      new Notice("Tomosへ送信しました。");
+      new Notice(this.t("notice.sent"));
     } else if (serverMessage !== "") {
       new Notice(`Tomos: ${serverMessage}`);
     } else if (status === 401) {
-      new Notice("Tomos: 認証に失敗しました。");
+      new Notice(`Tomos: ${this.t("error.authentication")}`);
     } else if (status === 409) {
-      new Notice("Tomos: 同名ファイルが受信箱にあります。");
+      new Notice(`Tomos: ${this.t("error.duplicateInbox")}`);
     } else if (status === 413) {
-      new Notice("Tomos: Markdownまたは画像のサイズが大きすぎます。");
+      new Notice(`Tomos: ${this.t("error.payloadTooLarge")}`);
     } else {
       new Notice("Tomos: Markdownを送信できませんでした。");
     }
@@ -694,6 +699,9 @@ export default class TomosPublisherPlugin extends Plugin {
       tomosUrl: isRecord(saved) && typeof saved.tomosUrl === "string" ? saved.tomosUrl : DEFAULT_SETTINGS.tomosUrl,
       token: isRecord(saved) && typeof saved.token === "string" ? saved.token : DEFAULT_SETTINGS.token,
       articleFolder: isRecord(saved) && typeof saved.articleFolder === "string" ? saved.articleFolder : DEFAULT_SETTINGS.articleFolder,
+      uiLanguage: isRecord(saved) && typeof saved.uiLanguage === "string"
+        ? (/^en(?:-|$)/i.test(saved.uiLanguage) ? "en" : "ja")
+        : saved == null ? browserLanguage() : "ja",
     };
   }
 
@@ -710,20 +718,27 @@ class TomosPublisherSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    new Setting(containerEl).setName("投稿先").addDropdown((dropdown) => {
-      dropdown.addOption("core", "Tomos").addOption("github", "GitHub版Tomos")
+    new Setting(containerEl).setName(this.plugin.t("setting.uiLanguage")).addDropdown((dropdown) => {
+      dropdown.addOption("ja", "日本語").addOption("en", "English")
+        .setValue(this.plugin.settings.uiLanguage).onChange(async (value) => {
+          this.plugin.settings.uiLanguage = value === "en" ? "en" : "ja";
+          await this.plugin.saveSettings(); this.display();
+        });
+    });
+    new Setting(containerEl).setName(this.plugin.t("setting.target")).addDropdown((dropdown) => {
+      dropdown.addOption("core", this.plugin.t("option.core")).addOption("github", this.plugin.t("option.github"))
         .setValue(this.plugin.settings.target).onChange(async (value) => {
           this.plugin.settings.target = value === "github" ? "github" : "core";
           await this.plugin.saveSettings(); this.display();
         });
     });
     if (this.plugin.settings.target === "github") {
-      new Setting(containerEl).setName("GitHub接続")
-        .setDesc(this.plugin.settings.github?.repository.full_name ?? "未接続")
-        .addButton((button) => button.setButtonText("GitHubに接続").onClick(async () => {
+      new Setting(containerEl).setName(this.plugin.t("setting.githubConnection"))
+        .setDesc(this.plugin.settings.github?.repository.full_name ?? this.plugin.t("setting.disconnected"))
+        .addButton((button) => button.setButtonText(this.plugin.t("button.githubConnect")).onClick(async () => {
           await this.plugin.githubConnector.start();
         }))
-        .addButton((button) => button.setButtonText("切断").onClick(async () => {
+        .addButton((button) => button.setButtonText(this.plugin.t("button.disconnect")).onClick(async () => {
           this.plugin.githubConnector.cancel();
           this.plugin.settings.github = null;
           await this.plugin.saveSettings(); this.display();
@@ -732,7 +747,7 @@ class TomosPublisherSettingTab extends PluginSettingTab {
     if (this.plugin.settings.target === "core") {
     new Setting(containerEl)
       .setName("Tomos URL")
-      .setDesc("例: https://tomoswords.org/dev/")
+      .setDesc(this.plugin.t("setting.urlExample"))
       .addText((text) =>
         text
           .setPlaceholder("https://tomoswords.org/dev/")
@@ -744,8 +759,8 @@ class TomosPublisherSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("投稿用トークン")
-      .setDesc("Tomos Postのセキュリティ画面で発行した専用トークンです。")
+      .setName(this.plugin.t("setting.token"))
+      .setDesc(this.plugin.t("setting.tokenDescription"))
       .addText((text) => {
         text.inputEl.type = "password";
         text.setValue(this.plugin.settings.token).onChange(async (value) => {
@@ -757,11 +772,11 @@ class TomosPublisherSettingTab extends PluginSettingTab {
     }
 
     new Setting(containerEl)
-      .setName("Tomos記事の作成フォルダ")
-      .setDesc("Vault内の既存フォルダを指定します。空欄または存在しない場合はVaultルートへ保存します。フォルダは自動作成しません。")
+      .setName(this.plugin.t("setting.articleFolder"))
+      .setDesc(this.plugin.t("setting.articleFolderDescription"))
       .addText((text) =>
         text
-          .setPlaceholder("例: Tomos")
+          .setPlaceholder(this.plugin.t("setting.folderExample"))
           .setValue(this.plugin.settings.articleFolder)
           .onChange(async (value) => {
             this.plugin.settings.articleFolder = value.trim();
@@ -770,18 +785,18 @@ class TomosPublisherSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Tomos接続テスト")
+      .setName(this.plugin.t("setting.connectionTest"))
       .addButton((button) =>
-        button.setButtonText("接続テスト").onClick(async () => {
+        button.setButtonText(this.plugin.t("button.connectionTest")).onClick(async () => {
           await this.plugin.testConnection();
         })
       );
 
     new Setting(containerEl)
-      .setName("Tomos用Markdown")
-      .setDesc("Front MatterやTomosで使えるMarkdown記法を公式ガイドで確認できます。")
+      .setName(this.plugin.t("setting.markdownGuide"))
+      .setDesc(this.plugin.t("setting.markdownGuideDescription"))
       .addButton((button) =>
-        button.setButtonText("書き方を見る").onClick(() => {
+        button.setButtonText(this.plugin.t("button.guide")).onClick(() => {
           this.plugin.openMarkdownGuide();
         })
       );
