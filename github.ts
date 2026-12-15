@@ -36,7 +36,12 @@ export async function apiRequest(endpoint: string, grant = "", body?: Record<str
     const error = record(value.error) ? value.error : {};
     if (error.code === "branch_conflict") throw new Error(t("github.branchConflict"));
     if (response.status === 401) throw new Error(t("github.connectionExpired"));
-    throw new Error(typeof error.message === "string" ? error.message : t("github.requestFailed"));
+    const serverMessage = typeof error.message === "string" ? error.message : "";
+    const fallback = t("github.requestFailed");
+    const message = /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(serverMessage) && !/[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(fallback)
+      ? fallback
+      : serverMessage || fallback;
+    throw new Error(message);
   }
   return value;
 }
