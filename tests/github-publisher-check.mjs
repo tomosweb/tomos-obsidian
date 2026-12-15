@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict';
+im
+const successfulTransport=globalThis.transport;port assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +66,7 @@ mode='chunk-error';calls=[];await assert.rejects(publishGithub(connection,'entry
 mode='conflict';await assert.rejects(publishGithub(connection,'entry.md','news',false,{content:original,images:[]},previous),/Branch/);mode='ok';
 globalThis.transport=async()=>reply({ok:false,error:{code:'server_error',message:'投稿できませんでした。'}},500);
 await assert.rejects(apiRequest('status.php','',undefined,undefined,{},(key)=>key==='github.requestFailed'?'The GitHub request failed.':key),/The GitHub request failed/);
+globalThis.transport=successfulTransport;
 
 let savedConnection=null;const connector=new GithubConnector({},async c=>savedConnection=c);
 await connector.start();const url=new URL(globalThis.openedUrl);assert(url.searchParams.get('state'));assert(!url.searchParams.has('code_verifier'));assert(!url.searchParams.has('grant'));calls=[];
