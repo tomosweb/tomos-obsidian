@@ -36,7 +36,7 @@ export async function apiRequest(endpoint: string, grant = "", body?: Record<str
     const error = record(value.error) ? value.error : {};
     if (error.code === "branch_conflict") throw new Error(t("github.branchConflict"));
     if (response.status === 401) throw new Error(t("github.connectionExpired"));
-    throw new Error(typeof error.message === "string" ? error.message : "GitHubへの要求を完了できませんでした。");
+    throw new Error(typeof error.message === "string" ? error.message : t("github.requestFailed"));
   }
   return value;
 }
@@ -111,12 +111,12 @@ export class GithubConnector {
           .addTextArea((t) => { t.inputEl.rows = 3; t.onChange((v) => { code = v.trim(); }); });
         new Setting(container).addButton((b) => b.setButtonText(this.t("github.connectWithCode")).onClick(async () => { await this.receive(code, pkce.state); }));
       }); this.modal.open(); window.open(url, "_blank");
-    } catch { new Notice("Tomos: GitHub接続を開始できませんでした。"); }
+    } catch { new Notice(`Tomos: ${this.t("github.startFailed")}`); }
   }
   async receive(code: string | undefined, state: string | undefined): Promise<void> {
     const pending = this.pending;
     if (!pending || pending.busy || !code || state !== pending.state || pending.epoch !== this.epoch || Date.now() >= pending.expires) {
-      new Notice("Tomos: 設定からGitHub接続を開始し直してください。"); return;
+      new Notice(`Tomos: ${this.t("github.restart")}`); return;
     }
     pending.busy = true;
     try {
@@ -147,7 +147,7 @@ export class GithubConnector {
       new Setting(container).addButton((button) => button.setButtonText(this.t("github.bindRepository")).setCta().onClick(async () => {
         if (busy || epoch !== this.epoch) return; busy = true; button.setDisabled(true);
         try {
-          validateRelativePath(root);
+          validateRelativePath(root, false, this.t);
           const result = await apiRequest("connect/bind.php", discovery, { repository_id: selected.id, branch, content_root: root }, undefined, undefined, {}, this.t);
           if (epoch !== this.epoch) return; const r = result.repository;
           if (typeof result.publish_grant !== "string" || !record(r) || typeof r.id !== "number" || typeof r.full_name !== "string"
@@ -160,7 +160,7 @@ export class GithubConnector {
     }); this.modal.open();
   }
   async test(connection: GithubConnection | null): Promise<void> {
-    if (!connection) { new Notice("Tomos: GitHubに接続してください。"); return; }
+    if (!connection) { new Notice(`Tomos: ${this.t("error.githubDisconnected")}`); return; }
     try {
       const result = await apiRequest("status.php", connection.grant, undefined, undefined, {}, this.t); if (result.connected !== true) throw new Error(this.t("github.reconnect"));
       new Notice(this.t("github.testSuccess", { name: connection.repository.full_name }));
