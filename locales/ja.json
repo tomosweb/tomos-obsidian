@@ -94,5 +94,9 @@
   "github.reconnect": "GitHubに再接続してください。",
   "github.testSuccess": "GitHub接続テストに成功しました: {name}",
   "github.testFailed": "接続を確認できませんでした。",
-  "setting.uiLanguageDescription": "コマンドパレットと送信アイコンの表示言語は、Tomos Publisherを再読み込みすると反映されます。"
+  "setting.uiLanguageDescription": "コマンドパレットと送信アイコンの表示言語は、Tomos Publisherを再読み込みすると反映されます。",
+  "error.serverResponse": "サーバーからの応答を確認できませんでした。",
+  "notice.blueskyFailed": "Tomosへ公開しましたが、Blueskyへの投稿に失敗しました。Tomos Postで詳細を確認してください。",
+  "notice.blueskySkipped": "Tomosへ公開しました。Blueskyには再投稿していません。Tomos Postで詳細を確認してください。",
+  "notice.statusCheck": "Tomosへ送信しました。Tomos Postで詳細を確認してください。"
 }
