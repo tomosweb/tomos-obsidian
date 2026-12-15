@@ -199,7 +199,8 @@ export default class TomosPublisherPlugin extends Plugin {
     const path = this.findAvailableArticlePath(this.articleFolderPath());
 
     try {
-      const template = this.settings.uiLanguage === "en" ? TOMOS_ARTICLE_TEMPLATE_EN : TOMOS_ARTICLE_TEMPLATE;\n      const file = await this.app.vault.create(path, template);
+      const template = this.settings.uiLanguage === "en" ? TOMOS_ARTICLE_TEMPLATE_EN : TOMOS_ARTICLE_TEMPLATE;
+      const file = await this.app.vault.create(path, template);
       await this.app.workspace.getLeaf(false).openFile(file);
       new Notice(this.t("notice.articleCreated"));
     } catch {
