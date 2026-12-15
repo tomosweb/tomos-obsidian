@@ -142,7 +142,7 @@ export default class TomosPublisherPlugin extends Plugin {
       this.settings.target = "github";
       await this.saveSettings();
       this.settingTab?.display();
-    });
+    }, (key, variables = {}) => this.t(key, variables));
     this.registerObsidianProtocolHandler("tomos-publisher-github-connect", (params) => {
       void this.githubConnector.receive(params.code, params.state);
     });
@@ -375,7 +375,7 @@ export default class TomosPublisherPlugin extends Plugin {
       const prepared = await this.preparePost(content.replace(/\r\n/g, "\n"), file);
       const key = githubScope(connection) + "\n" + originalPath;
       const result = await publishGithub(connection, file.name, folder, draft, prepared,
-        this.settings.githubPublications[key]);
+        this.settings.githubPublications[key], (key, variables = {}) => this.t(key, variables));
       // A Vault rename during upload still belongs to the same source file.
       const currentKey = githubScope(connection) + "\n" + file.path;
       delete this.settings.githubPublications[key];
