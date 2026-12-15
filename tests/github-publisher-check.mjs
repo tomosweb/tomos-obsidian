@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
+import { readFile } from 'node:fs/promises';
+const mainSource = await readFile(new URL('../main.ts', import.meta.url), 'utf8');
+assert.match(mainSource, /preparePost\(content, file\)/);
 const stub = `
 export class App {}
 export class Notice { constructor(text) { globalThis.notices.push(text); } }
