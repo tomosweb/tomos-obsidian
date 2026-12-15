@@ -93,5 +93,6 @@
   "github.repositoryConnectFailed": "Repositoryへ接続できませんでした。",
   "github.reconnect": "GitHubに再接続してください。",
   "github.testSuccess": "GitHub接続テストに成功しました: {name}",
-  "github.testFailed": "接続を確認できませんでした。"
+  "github.testFailed": "接続を確認できませんでした。",
+  "setting.uiLanguageDescription": "コマンドパレットと送信アイコンの表示言語は、Tomos Publisherを再読み込みすると反映されます。"
 }
