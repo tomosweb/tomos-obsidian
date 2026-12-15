@@ -67,7 +67,7 @@ export async function publishGithub(connection: GithubConnection, filename: stri
     ...(previous ? { previous: { content_path: previous.content_path, asset_paths: previous.asset_paths } } : {}) };
   let uploadId = "";
   try {
-    let result = await apiRequest("publish.php", connection.grant, images.length ? { ...payload, action: "start", images } : payload, undefined, undefined, {}, t);
+    let result = await apiRequest("publish.php", connection.grant, images.length ? { ...payload, action: "start", images } : payload, undefined, {}, t);
     if (images.length) {
       if (typeof result.upload_id !== "string" || !result.upload_id) throw new Error(t("github.uploadPreparation"));
       uploadId = result.upload_id;
@@ -75,15 +75,15 @@ export async function publishGithub(connection: GithubConnection, filename: stri
         const count = Math.ceil(image.data.byteLength / CHUNK);
         for (let index = 0; index < count; index++) await apiRequest("publish-image.php", connection.grant, undefined,
           image.data.slice(index * CHUNK, (index + 1) * CHUNK), { "X-Tomos-Upload-Id": uploadId, "X-Tomos-Image-Name": image.name,
-            "X-Tomos-Chunk-Index": String(index), "X-Tomos-Chunk-Count": String(count), "X-Tomos-Total-Size": String(image.data.byteLength) });
+            "X-Tomos-Chunk-Index": String(index), "X-Tomos-Chunk-Count": String(count), "X-Tomos-Total-Size": String(image.data.byteLength) }, t);
       }
-      result = await apiRequest("publish.php", connection.grant, { action: "finalize", upload_id: uploadId }, undefined, undefined, {}, t); uploadId = "";
+      result = await apiRequest("publish.php", connection.grant, { action: "finalize", upload_id: uploadId }, undefined, {}, t); uploadId = "";
     }
     if (result.ok !== true || typeof result.content_path !== "string" || typeof result.commit_sha !== "string"
       || !Array.isArray(result.asset_paths) || !result.asset_paths.every((p) => typeof p === "string")) throw new Error(t("github.invalidResult"));
     return { content_path: result.content_path, asset_paths: result.asset_paths as string[], commit_sha: result.commit_sha,
       date: typeof result.date === "string" ? result.date : "", published: typeof result.published === "string" ? result.published : "" };
-  } finally { if (uploadId) { try { await apiRequest("publish.php", connection.grant, { action: "cancel", upload_id: uploadId }, undefined, undefined, {}, t); } catch { /* Server TTL cleanup. */ } } }
+  } finally { if (uploadId) { try { await apiRequest("publish.php", connection.grant, { action: "cancel", upload_id: uploadId }, undefined, {}, t); } catch { /* Server TTL cleanup. */ } } }
 }
 class ConnectionModal extends Modal {
   constructor(app: App, private render: (container: HTMLElement) => void) { super(app); }
