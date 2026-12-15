@@ -148,7 +148,8 @@ export default class TomosPublisherPlugin extends Plugin {
     });
     this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
       for (const key of Object.keys(this.settings.githubPublications)) {
-        const separator = key.indexOf("\n");
+        const separator = key.indexOf("
+");
         const storedPath = key.slice(separator + 1);
         if (storedPath === oldPath || storedPath.startsWith(oldPath + "/")) {
           const newKey = key.slice(0, separator + 1) + file.path + storedPath.slice(oldPath.length);
@@ -368,17 +369,24 @@ export default class TomosPublisherPlugin extends Plugin {
     const originalPath = file.path;
     try {
       const content = await this.app.vault.read(file);
-      const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
+      const front = /^---\r?
+([\s\S]*?)\r?
+---(?:\r?
+|$)/.exec(content);
       const metadata: unknown = front ? parseYaml(front[1]) : {};
       if (metadata !== null && !isRecord(metadata)) throw new Error(this.t("error.frontMatter"));
       const folder = isRecord(metadata) && typeof metadata.folder === "string" ? metadata.folder.trim() : "";
       const draft = isRecord(metadata) && metadata.draft === true;
-      const prepared = await this.preparePost(content.replace(/\r\n/g, "\n"), file);
-      const key = githubScope(connection) + "\n" + originalPath;
+      const prepared = await this.preparePost(content.replace(/\r
+/g, "
+"), file);
+      const key = githubScope(connection) + "
+" + originalPath;
       const result = await publishGithub(connection, file.name, folder, draft, prepared,
         this.settings.githubPublications[key], (key, variables = {}) => this.t(key, variables));
       // A Vault rename during upload still belongs to the same source file.
-      const currentKey = githubScope(connection) + "\n" + file.path;
+      const currentKey = githubScope(connection) + "
+" + file.path;
       delete this.settings.githubPublications[key];
       this.settings.githubPublications[currentKey] = result;
       await this.saveSettings();
@@ -426,7 +434,9 @@ export default class TomosPublisherPlugin extends Plugin {
     const images = new Map<string, PreparedImage>();
     const occupied: Array<{ start: number; end: number }> = [];
 
-    const frontMatterEnd = content.startsWith("---\n") ? content.indexOf("\n---", 4) : -1;
+    const frontMatterEnd = content.startsWith("---
+") ? content.indexOf("
+---", 4) : -1;
     if (frontMatterEnd > 0) {
       const frontMatter = content.slice(4, frontMatterEnd);
       const imageMatch = /^image:\s*(.+?)\s*$/m.exec(frontMatter);
@@ -455,7 +465,9 @@ export default class TomosPublisherPlugin extends Plugin {
       }
     }
 
-    const wikiPattern = /!\[\[([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/g;
+    const wikiPattern = /!\[\[([^\]
+|]+)(?:\|([^\]
+]*))?\]\]/g;
     let wikiMatch: RegExpExecArray | null;
     while ((wikiMatch = wikiPattern.exec(content)) !== null) {
       const target = wikiMatch[1].trim();
@@ -472,7 +484,9 @@ export default class TomosPublisherPlugin extends Plugin {
       occupied.push({ start: wikiMatch.index, end: wikiMatch.index + wikiMatch[0].length });
     }
 
-    const markdownPattern = /!\[([^\]\n]*)\]\(([^)\n]+)\)/g;
+    const markdownPattern = /!\[([^\]
+]*)\]\(([^)
+]+)\)/g;
     let markdownMatch: RegExpExecArray | null;
     while ((markdownMatch = markdownPattern.exec(content)) !== null) {
       const start = markdownMatch.index;
@@ -554,7 +568,8 @@ export default class TomosPublisherPlugin extends Plugin {
   }
 
   private escapeAlt(alt: string): string {
-    return alt.replace(/\\/g, "\\\\").replace(/\]/g, "\\]").replace(/\n/g, " ");
+    return alt.replace(/\\/g, "\\\\").replace(/\]/g, "\\]").replace(/
+/g, " ");
   }
 
   private createRequestId(): string {
@@ -625,11 +640,19 @@ export default class TomosPublisherPlugin extends Plugin {
     };
   }
 
-  private localizedServerMessage(message: string, fallbackKey = "error.serverResponse"): string {\n    return this.settings.uiLanguage === "en" && /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(message)\n      ? this.t(fallbackKey)\n      : message;\n  }\n\n  private showPublisherStatus(status: PublisherStatusPayload): void {
+  private localizedServerMessage(message: string, fallbackKey = "error.serverResponse"): string {
+    return this.settings.uiLanguage === "en" && /[\u3040-\u30ff\u3400-\u9fff]/.test(message)
+      ? this.t(fallbackKey)
+      : message;
+  }
+
+  private showPublisherStatus(status: PublisherStatusPayload): void {
     if (status.state === "published") {
       const socialStatus = status.social && typeof status.social.status === "string" ? status.social.status : "";
       const socialCode = status.social && typeof status.social.code === "string" ? status.social.code : "";
-      const socialMessage = status.social && typeof status.social.message === "string"\n        ? this.localizedServerMessage(status.social.message, "notice.blueskyFailed")\n        : "";
+      const socialMessage = status.social && typeof status.social.message === "string"
+        ? this.localizedServerMessage(status.social.message, "notice.blueskyFailed")
+        : "";
 
       if (socialStatus === "success") {
         new Notice(this.t("notice.publishedBluesky"));
@@ -703,7 +726,8 @@ export default class TomosPublisherPlugin extends Plugin {
     return "";
   }
 
-  private showSendResult(status: number, serverMessage = ""): void {\n    serverMessage = this.localizedServerMessage(serverMessage);
+  private showSendResult(status: number, serverMessage = ""): void {
+    serverMessage = this.localizedServerMessage(serverMessage);
     if (status >= 200 && status < 300) {
       new Notice(this.t("notice.sent"));
     } else if (serverMessage !== "") {
