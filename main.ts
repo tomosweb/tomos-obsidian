@@ -652,11 +652,15 @@ export default class TomosPublisherPlugin extends Plugin {
         return;
       }
       if (socialStatus === "failed") {
-        new Notice(this.t("notice.publishedNoSocial", { message: socialMessage }));
+        new Notice(socialMessage === this.t("notice.blueskyFailed") || socialMessage === ""
+          ? this.t("notice.blueskyFailed")
+          : this.t("notice.publishedNoSocial", { message: socialMessage }));
         return;
       }
       if (socialStatus === "skipped" && socialCode === "already_posted") {
-        new Notice(this.t("notice.publishedNoReshare", { message: socialMessage }));
+        new Notice(socialMessage === this.t("notice.blueskySkipped") || socialMessage === ""
+          ? this.t("notice.blueskySkipped")
+          : this.t("notice.publishedNoReshare", { message: socialMessage }));
         return;
       }
 
@@ -720,7 +724,7 @@ export default class TomosPublisherPlugin extends Plugin {
   }
 
   private showSendResult(status: number, serverMessage = ""): void {
-    serverMessage = this.localizedServerMessage(serverMessage);
+    if (this.settings.uiLanguage === "en" && /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(serverMessage)) serverMessage = "";
     if (status >= 200 && status < 300) {
       new Notice(this.t("notice.sent"));
     } else if (serverMessage !== "") {
