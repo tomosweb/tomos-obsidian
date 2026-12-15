@@ -148,8 +148,7 @@ export default class TomosPublisherPlugin extends Plugin {
     });
     this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
       for (const key of Object.keys(this.settings.githubPublications)) {
-        const separator = key.indexOf("
-");
+        const separator = key.indexOf("\n");
         const storedPath = key.slice(separator + 1);
         if (storedPath === oldPath || storedPath.startsWith(oldPath + "/")) {
           const newKey = key.slice(0, separator + 1) + file.path + storedPath.slice(oldPath.length);
@@ -302,7 +301,7 @@ export default class TomosPublisherPlugin extends Plugin {
     const requestId = this.createRequestId();
     try {
       const content = await this.app.vault.read(file);
-      const prepared = await this.preparePost(content, file);
+      const prepared = await this.preparePost(content.replace(/\r\n/g, "\n"), file);
 
       if (prepared.images.length === 0) {
         const response = await this.postJson({
@@ -369,10 +368,7 @@ export default class TomosPublisherPlugin extends Plugin {
     const originalPath = file.path;
     try {
       const content = await this.app.vault.read(file);
-      const front = /^---\r?
-([\s\S]*?)\r?
----(?:\r?
-|$)/.exec(content);
+      const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
       const metadata: unknown = front ? parseYaml(front[1]) : {};
       if (metadata !== null && !isRecord(metadata)) throw new Error(this.t("error.frontMatter"));
       const folder = isRecord(metadata) && typeof metadata.folder === "string" ? metadata.folder.trim() : "";
@@ -434,9 +430,7 @@ export default class TomosPublisherPlugin extends Plugin {
     const images = new Map<string, PreparedImage>();
     const occupied: Array<{ start: number; end: number }> = [];
 
-    const frontMatterEnd = content.startsWith("---
-") ? content.indexOf("
----", 4) : -1;
+    const frontMatterEnd = content.startsWith("---\n") ? content.indexOf("\n---", 4) : -1;
     if (frontMatterEnd > 0) {
       const frontMatter = content.slice(4, frontMatterEnd);
       const imageMatch = /^image:\s*(.+?)\s*$/m.exec(frontMatter);
@@ -568,8 +562,7 @@ export default class TomosPublisherPlugin extends Plugin {
   }
 
   private escapeAlt(alt: string): string {
-    return alt.replace(/\\/g, "\\\\").replace(/\]/g, "\\]").replace(/
-/g, " ");
+    return alt.replace(/\\/g, "\\\\").replace(/\]/g, "\\]").replace(/\n/g, " ");
   }
 
   private createRequestId(): string {
