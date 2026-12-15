@@ -373,16 +373,12 @@ export default class TomosPublisherPlugin extends Plugin {
       if (metadata !== null && !isRecord(metadata)) throw new Error(this.t("error.frontMatter"));
       const folder = isRecord(metadata) && typeof metadata.folder === "string" ? metadata.folder.trim() : "";
       const draft = isRecord(metadata) && metadata.draft === true;
-      const prepared = await this.preparePost(content.replace(/\r
-/g, "
-"), file);
-      const key = githubScope(connection) + "
-" + originalPath;
+      const prepared = await this.preparePost(content.replace(/\r\n/g, "\n"), file);
+      const key = githubScope(connection) + "\n" + originalPath;
       const result = await publishGithub(connection, file.name, folder, draft, prepared,
         this.settings.githubPublications[key], (key, variables = {}) => this.t(key, variables));
       // A Vault rename during upload still belongs to the same source file.
-      const currentKey = githubScope(connection) + "
-" + file.path;
+      const currentKey = githubScope(connection) + "\n" + file.path;
       delete this.settings.githubPublications[key];
       this.settings.githubPublications[currentKey] = result;
       await this.saveSettings();
