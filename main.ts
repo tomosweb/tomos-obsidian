@@ -2,7 +2,7 @@ import { App, Notice, Plugin, PluginSettingTab, RequestUrlResponse, Setting, TFi
 
 import { GithubConnection, GithubPublication, GithubConnector, publishGithub, githubScope } from "./github";
 import { optimizeImage } from "./imageOptimization";
-import { browserLanguage, translate } from "./i18n";
+import { browserLanguage, LANGUAGE_OPTIONS, translate } from "./i18n";
 
 interface TomosPublisherSettings {
   target: "core" | "github";
@@ -755,7 +755,7 @@ class TomosPublisherSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     new Setting(containerEl).setName(this.plugin.t("setting.uiLanguage")).addDropdown((dropdown) => {
-      dropdown.addOption("ja", "日本語").addOption("en", "English")
+      Object.entries(LANGUAGE_OPTIONS).forEach(([code, label]) => dropdown.addOption(code, label))
         .setValue(this.plugin.settings.uiLanguage).onChange(async (value) => {
           this.plugin.settings.uiLanguage = value === "en" ? "en" : "ja";
           await this.plugin.saveSettings(); this.display();
