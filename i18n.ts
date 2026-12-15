@@ -117,7 +117,7 @@ const messages: Record<UiLanguage, Record<string, MessageValue>> = {
 };
 
 export function translate(key: string, language: string, variables: Record<string, string | number> = {}): string {
-  const locale: UiLanguage = /^en(?:-|$)/i.test(language) ? "en" : "ja";
+  const locale: UiLanguage = /^ja(?:-|$)/i.test(language) ? "ja" : "en";
   const english = messages.en[key];
   const value = messages[locale][key] ?? english;
   if (!value) return key;
