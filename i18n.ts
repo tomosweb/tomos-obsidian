@@ -5,7 +5,7 @@ export const LANGUAGE_OPTIONS: Record<UiLanguage, string> = { ja: "日本語", e
 
 export function browserLanguage(): UiLanguage {
   const languages = typeof navigator === "undefined" ? [] : [...(navigator.languages ?? []), navigator.language];
-  return languages.some((language) => /^en(?:-|$)/i.test(language)) ? "en" : "ja";
+  return languages.some((language) => /^ja(?:-|$)/i.test(language)) ? "ja" : "en";
 }
 
 const messages: Record<UiLanguage, Record<string, MessageValue>> = {
