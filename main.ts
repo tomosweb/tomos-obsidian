@@ -754,7 +754,7 @@ class TomosPublisherSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    new Setting(containerEl).setName(this.plugin.t("setting.uiLanguage")).addDropdown((dropdown) => {
+    new Setting(containerEl).setName(this.plugin.t("setting.uiLanguage")).setDesc(this.plugin.t("setting.uiLanguageDescription")).addDropdown((dropdown) => {
       Object.entries(LANGUAGE_OPTIONS).forEach(([code, label]) => dropdown.addOption(code, label))
         .setValue(this.plugin.settings.uiLanguage).onChange(async (value) => {
           this.plugin.settings.uiLanguage = value === "en" ? "en" : "ja";
