@@ -38,7 +38,7 @@ export async function apiRequest(endpoint: string, grant = "", body?: Record<str
     if (response.status === 401) throw new Error(t("github.connectionExpired"));
     const serverMessage = typeof error.message === "string" ? error.message : "";
     const fallback = t("github.requestFailed");
-    const message = /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(serverMessage) && !/[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(fallback)
+    const message = /[\u3040-\u30ff\u3400-\u9fff]/.test(serverMessage) && !/[\u3040-\u30ff\u3400-\u9fff]/.test(fallback)
       ? fallback
       : serverMessage || fallback;
     throw new Error(message);
