@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const mainSource = await readFile(new URL('../main.ts', import.meta.url), 'utf8');
 assert.match(mainSource, /preparePost\(content, file\)/);
 const stub = `
@@ -22,7 +24,7 @@ export const normalizePath=(p)=>p;
 export const parseYaml=(s)=>Object.fromEntries(s.split('\\n').filter(l=>l.includes(':')).map(l=>{const [key,...rest]=l.split(':');let v=rest.join(':').trim();if(v==='true')v=true;if(v==='false')v=false;return [key,v]}));
 export const requestUrl=(args)=>globalThis.transport(args);
 `;
-const compiled = await build({stdin:{contents:"export * from './github'; export * from './imageOptimization'; export * from './i18n'; export {default as PublisherPlugin} from './main'; export {TFile} from 'obsidian';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',plugins:[{name:'obsidian-test',setup(b){b.onResolve({filter:/^obsidian$/},()=>({path:'obsidian',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:stub,loader:'js'}));}}]});
+const compiled = await build({stdin:{contents:"export * from './github'; export * from './imageOptimization'; export * from './i18n'; export {default as PublisherPlugin} from './main'; export {TFile} from 'obsidian';",resolveDir:repoRoot,loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',plugins:[{name:'obsidian-test',setup(b){b.onResolve({filter:/^obsidian$/},()=>({path:'obsidian',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:stub,loader:'js'}));}}]});
 globalThis.notices=[];globalThis.widgets=[];globalThis.buttons=[];globalThis.window={open:(url)=>globalThis.openedUrl=url,setTimeout};
 const api = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const {publishGithub,sha256,createPkce,GithubConnector,PublisherPlugin,translate,apiRequest,browserLanguage}=api;
