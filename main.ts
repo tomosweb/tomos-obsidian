@@ -472,9 +472,7 @@ export default class TomosPublisherPlugin extends Plugin {
       occupied.push({ start: wikiMatch.index, end: wikiMatch.index + wikiMatch[0].length });
     }
 
-    const markdownPattern = /!\[([^\]
-]*)\]\(([^)
-]+)\)/g;
+    const markdownPattern = /!\[([^\]\n]*)\]\(([^)\n]+)\)/g;
     let markdownMatch: RegExpExecArray | null;
     while ((markdownMatch = markdownPattern.exec(content)) !== null) {
       const start = markdownMatch.index;
