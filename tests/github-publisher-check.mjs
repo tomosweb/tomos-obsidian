@@ -1,5 +1,4 @@
-im
-const successfulTransport=globalThis.transport;port assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +54,7 @@ globalThis.transport=async(args)=>{
  if(body.action==='start')return reply({ok:true,upload_id:'upload'});
  return reply({ok:true,...previous,content_path:'content/news/entry.md',commit_sha:'new'});
 };
+const successfulTransport=globalThis.transport;
 const original='---\ntitle: Test\n---\nBody';
 await publishGithub(connection,'entry.md','news',false,{content:original,images:[]},previous);
 assert.equal(calls.length,1);const payload=JSON.parse(calls[0].body);assert.deepEqual(payload.previous,{content_path:previous.content_path,asset_paths:previous.asset_paths});assert.equal(payload.document.content,original);assert.equal(calls[0].headers.Authorization,'Bearer '+connection.grant);assert(!calls[0].url.includes(connection.grant));
