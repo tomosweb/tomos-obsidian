@@ -19,10 +19,15 @@ export const normalizePath=(p)=>p;
 export const parseYaml=(s)=>Object.fromEntries(s.split('\\n').filter(l=>l.includes(':')).map(l=>{const [key,...rest]=l.split(':');let v=rest.join(':').trim();if(v==='true')v=true;if(v==='false')v=false;return [key,v]}));
 export const requestUrl=(args)=>globalThis.transport(args);
 `;
-const compiled = await build({stdin:{contents:"export * from './github'; export * from './imageOptimization'; export {default as PublisherPlugin} from './main'; export {TFile} from 'obsidian';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',plugins:[{name:'obsidian-test',setup(b){b.onResolve({filter:/^obsidian$/},()=>({path:'obsidian',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:stub,loader:'js'}));}}]});
+const compiled = await build({stdin:{contents:"export * from './github'; export * from './imageOptimization'; export * from './i18n'; export {default as PublisherPlugin} from './main'; export {TFile} from 'obsidian';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',plugins:[{name:'obsidian-test',setup(b){b.onResolve({filter:/^obsidian$/},()=>({path:'obsidian',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:stub,loader:'js'}));}}]});
 globalThis.notices=[];globalThis.widgets=[];globalThis.buttons=[];globalThis.window={open:(url)=>globalThis.openedUrl=url,setTimeout};
 const api = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
-const {publishGithub,sha256,createPkce,GithubConnector,PublisherPlugin}=api;
+const {publishGithub,sha256,createPkce,GithubConnector,PublisherPlugin,translate}=api;
+assert.equal(translate('command.send','ja'),'Tomosへ送信');
+assert.equal(translate('command.send','en'),'Send to Tomos');
+assert.equal(translate('error.imageLimit','en',{count:1}),'You can send up to 1 image.');
+assert.equal(translate('error.imageLimit','en',{count:5}),'You can send up to 5 images.');
+assert.equal(translate('github.connectTitle','fr'),'Connect to GitHub');
 const pkce=await createPkce();
 assert.equal(pkce.verifier.length,43);assert.equal(pkce.challenge.length,43);
 assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pkce.verifier))).toString('base64url'),pkce.challenge);
@@ -63,7 +68,9 @@ const file=new api.TFile('article.md');
 // Use the same bundled TFile constructor through an exported fixture helper below.
 globalThis.fixtureApp={vault:{on:()=>({}),read:async()=>original},workspace:{getActiveFile:()=>file}};
 const plugin=new PublisherPlugin();await plugin.onload();assert.equal(plugin.settings.target,'core');assert.equal(plugin.settings.token,'CORE_TOKEN');assert.equal(plugin.settings.tomosUrl,'https://example.com/tomos');
-assert.equal(plugin.settings.github,null);
+assert.equal(plugin.settings.github,null);assert.equal(plugin.settings.uiLanguage,'ja');
+assert.equal(plugin.t('command.send'),'Tomosへ送信');plugin.settings.uiLanguage='en';assert.equal(plugin.t('command.send'),'Send to Tomos');
+await plugin.saveSettings();assert.equal(globalThis.savedSettings.uiLanguage,'en');
 let vaultWrites=0;globalThis.fixtureApp.vault.modify=async()=>{vaultWrites++};
 // Core helper remains unchanged; request path and auth remain the dedicated Core contract.
 calls=[];globalThis.transport=async a=>{calls.push(a);return reply({state:'published'})};await plugin.testConnection();assert.equal(calls[0].url,'https://example.com/tomos/post/inbox/api/');assert.equal(calls[0].headers['X-Tomos-Token'],'CORE_TOKEN');
