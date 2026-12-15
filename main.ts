@@ -455,9 +455,7 @@ export default class TomosPublisherPlugin extends Plugin {
       }
     }
 
-    const wikiPattern = /!\[\[([^\]
-|]+)(?:\|([^\]
-]*))?\]\]/g;
+    const wikiPattern = /!\[\[([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/g;
     let wikiMatch: RegExpExecArray | null;
     while ((wikiMatch = wikiPattern.exec(content)) !== null) {
       const target = wikiMatch[1].trim();
