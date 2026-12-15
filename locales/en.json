@@ -93,5 +93,6 @@
   "github.repositoryConnectFailed": "Could not connect to the repository.",
   "github.reconnect": "Reconnect to GitHub.",
   "github.testSuccess": "GitHub connection test succeeded: {name}",
-  "github.testFailed": "Could not verify the connection."
+  "github.testFailed": "Could not verify the connection.",
+  "setting.uiLanguageDescription": "Reload Tomos Publisher to apply the language to command palette entries and the ribbon icon."
 }
