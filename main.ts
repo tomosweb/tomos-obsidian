@@ -625,11 +625,11 @@ export default class TomosPublisherPlugin extends Plugin {
     };
   }
 
-  private showPublisherStatus(status: PublisherStatusPayload): void {
+  private localizedServerMessage(message: string, fallbackKey = "error.serverResponse"): string {\n    return this.settings.uiLanguage === "en" && /[\\u3040-\\u30ff\\u3400-\\u9fff]/.test(message)\n      ? this.t(fallbackKey)\n      : message;\n  }\n\n  private showPublisherStatus(status: PublisherStatusPayload): void {
     if (status.state === "published") {
       const socialStatus = status.social && typeof status.social.status === "string" ? status.social.status : "";
       const socialCode = status.social && typeof status.social.code === "string" ? status.social.code : "";
-      const socialMessage = status.social && typeof status.social.message === "string" ? status.social.message : "";
+      const socialMessage = status.social && typeof status.social.message === "string"\n        ? this.localizedServerMessage(status.social.message, "notice.blueskyFailed")\n        : "";
 
       if (socialStatus === "success") {
         new Notice(this.t("notice.publishedBluesky"));
@@ -657,11 +657,12 @@ export default class TomosPublisherPlugin extends Plugin {
       return;
     }
     if (status.state === "needs_attention") {
-      new Notice(this.t("notice.statusMessage", { message: status.message || (this.settings.uiLanguage === "en" ? "Check Tomos Post." : "Tomos Postで確認してください。") }));
+      const message = this.localizedServerMessage(status.message, "notice.statusCheck") || this.t("notice.statusCheck");
+      new Notice(message === status.message && message !== "" ? this.t("notice.statusMessage", { message }) : message);
       return;
     }
     if (status.state === "error") {
-      new Notice(`Tomos: ${status.message || this.t("error.statusUnknown")}`);
+      new Notice(`Tomos: ${this.localizedServerMessage(status.message, "error.statusUnknown") || this.t("error.statusUnknown")}`);
       return;
     }
 
@@ -702,7 +703,7 @@ export default class TomosPublisherPlugin extends Plugin {
     return "";
   }
 
-  private showSendResult(status: number, serverMessage = ""): void {
+  private showSendResult(status: number, serverMessage = ""): void {\n    serverMessage = this.localizedServerMessage(serverMessage);
     if (status >= 200 && status < 300) {
       new Notice(this.t("notice.sent"));
     } else if (serverMessage !== "") {
