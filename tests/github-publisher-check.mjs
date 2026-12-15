@@ -22,12 +22,14 @@ export const requestUrl=(args)=>globalThis.transport(args);
 const compiled = await build({stdin:{contents:"export * from './github'; export * from './imageOptimization'; export * from './i18n'; export {default as PublisherPlugin} from './main'; export {TFile} from 'obsidian';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'esm',platform:'browser',target:'es2020',plugins:[{name:'obsidian-test',setup(b){b.onResolve({filter:/^obsidian$/},()=>({path:'obsidian',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:stub,loader:'js'}));}}]});
 globalThis.notices=[];globalThis.widgets=[];globalThis.buttons=[];globalThis.window={open:(url)=>globalThis.openedUrl=url,setTimeout};
 const api = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
-const {publishGithub,sha256,createPkce,GithubConnector,PublisherPlugin,translate}=api;
+const {publishGithub,sha256,createPkce,GithubConnector,PublisherPlugin,translate,apiRequest,browserLanguage}=api;
 assert.equal(translate('command.send','ja'),'Tomosへ送信');
 assert.equal(translate('command.send','en'),'Send to Tomos');
 assert.equal(translate('error.imageLimit','en',{count:1}),'You can send up to 1 image.');
 assert.equal(translate('error.imageLimit','en',{count:5}),'You can send up to 5 images.');
 assert.equal(translate('github.connectTitle','fr'),'Connect to GitHub');
+assert.equal(translate('setting.uiLanguageDescription','en'),'Reload Tomos Publisher to apply the language to command palette entries and the ribbon icon.');
+assert(['ja','en'].includes(browserLanguage()));
 const pkce=await createPkce();
 assert.equal(pkce.verifier.length,43);assert.equal(pkce.challenge.length,43);
 assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pkce.verifier))).toString('base64url'),pkce.challenge);
@@ -56,6 +58,9 @@ calls=[];await publishGithub(connection,'entry.md','news',false,prepared,previou
 assert.equal(calls.filter(c=>c.url.endsWith('publish-image.php')).length,2);const start=JSON.parse(calls[0].body);assert.match(start.document.content,/image: files\/article-[a-f0-9]{12}\//);assert(start.document.content.includes('https://example.com/images/'+name));assert(prepared.content.includes('image: images/'));assert.equal(JSON.parse(calls.at(-1).body).action,'finalize');
 mode='chunk-error';calls=[];await assert.rejects(publishGithub(connection,'entry.md','news',false,prepared,previous),/Invalid image/);assert.equal(JSON.parse(calls.at(-1).body).action,'cancel');
 mode='conflict';await assert.rejects(publishGithub(connection,'entry.md','news',false,{content:original,images:[]},previous),/Branch/);mode='ok';
+globalThis.transport=async()=>reply({ok:false,error:{code:'server_error',message:'投稿できませんでした。'}},500);
+await assert.rejects(apiRequest('status.php','',undefined,undefined,{},(key)=>key==='github.requestFailed'?'The GitHub request failed.':key),/The GitHub request failed/);
+
 let savedConnection=null;const connector=new GithubConnector({},async c=>savedConnection=c);
 await connector.start();const url=new URL(globalThis.openedUrl);assert(url.searchParams.get('state'));assert(!url.searchParams.has('code_verifier'));assert(!url.searchParams.has('grant'));calls=[];
 await connector.receive('CODE','wrong');assert.equal(calls.length,0);
