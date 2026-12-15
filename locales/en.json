@@ -94,5 +94,9 @@
   "github.reconnect": "Reconnect to GitHub.",
   "github.testSuccess": "GitHub connection test succeeded: {name}",
   "github.testFailed": "Could not verify the connection.",
-  "setting.uiLanguageDescription": "Reload Tomos Publisher to apply the language to command palette entries and the ribbon icon."
+  "setting.uiLanguageDescription": "Reload Tomos Publisher to apply the language to command palette entries and the ribbon icon.",
+  "error.serverResponse": "Could not complete the request because of a server response.",
+  "notice.blueskyFailed": "Published to Tomos, but the Bluesky post failed. Check Tomos Post for details.",
+  "notice.blueskySkipped": "Published to Tomos. The Bluesky post was not repeated. Check Tomos Post for details.",
+  "notice.statusCheck": "Sent to Tomos. Check Tomos Post for details."
 }
