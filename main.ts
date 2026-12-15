@@ -89,6 +89,41 @@ Obsidianに保存した画像は、通常の画像記法または ![[image.jpg]]
 [[別の記事]]
 `;
 
+const TOMOS_ARTICLE_TEMPLATE_EN = `---
+title: Article title
+# Choose a destination folder, for example: diary / blog
+folder: diary
+# Use YYYY-MM-DD. Leave blank to use the first publication date.
+date:
+# Set an image from your vault or a public URL for Bluesky cards and other OGP previews.
+image:
+draft: false
+tags:
+  - diary
+  - Tomos
+# Add this only when announcing on social media. Add "  - bluesky" on the next line to post to Bluesky.
+social:
+# Add social_text to provide your own post text. Tomos generates it automatically when omitted.
+---
+
+# Article title
+
+Write your article here.
+
+## Heading
+
+Write a paragraph.
+
+- List item
+- List item
+
+[Link text](https://example.com/)
+
+Vault images can be added using Markdown image syntax or ![[image.jpg]] and will be sent to Tomos.
+
+[[Another article]]
+`;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -164,7 +199,7 @@ export default class TomosPublisherPlugin extends Plugin {
     const path = this.findAvailableArticlePath(this.articleFolderPath());
 
     try {
-      const file = await this.app.vault.create(path, TOMOS_ARTICLE_TEMPLATE);
+      const template = this.settings.uiLanguage === "en" ? TOMOS_ARTICLE_TEMPLATE_EN : TOMOS_ARTICLE_TEMPLATE;\n      const file = await this.app.vault.create(path, template);
       await this.app.workspace.getLeaf(false).openFile(file);
       new Notice(this.t("notice.articleCreated"));
     } catch {
@@ -182,7 +217,7 @@ export default class TomosPublisherPlugin extends Plugin {
   }
 
   private findAvailableArticlePath(folderPath: string): string {
-    const baseName = "Tomos記事";
+    const baseName = this.settings.uiLanguage === "en" ? "Tomos Article" : "Tomos記事";
     let suffix = 0;
 
     while (true) {
@@ -404,7 +439,7 @@ export default class TomosPublisherPlugin extends Plugin {
         ) {
           const imageFile = this.resolveLocalImage(unquoted, sourceFile);
           if (!imageFile) {
-            throw new Error(`OGP画像「${unquoted}」がVault内に見つかりません。`);
+            throw new Error(this.t("error.imageNotFound", { name: unquoted }));
           }
           const preparedImage = await this.prepareImage(imageFile);
           images.set(preparedImage.name, preparedImage);
@@ -678,7 +713,7 @@ export default class TomosPublisherPlugin extends Plugin {
     } else if (status === 413) {
       new Notice(`Tomos: ${this.t("error.payloadTooLarge")}`);
     } else {
-      new Notice("Tomos: Markdownを送信できませんでした。");
+      new Notice(`Tomos: ${this.t("error.sendMarkdown")}`);
     }
   }
 
