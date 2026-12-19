@@ -64,27 +64,13 @@ draft: false
 tags:
   - 日記
   - Tomos
-# SNSへ告知する場合だけ指定します。Blueskyへ投稿する場合は次の行に「  - bluesky」を追加します
+# Blueskyへの告知を有効にしています。告知しない場合はsocial項目を削除してください
 social:
+  - bluesky
 # SNS投稿文を自分で指定する場合だけ social_text を追加します。未指定ならTomosが自動生成します
 ---
 
-# 記事のタイトル
 
-ここに本文を書きます。
-
-## 見出し
-
-段落を書きます。
-
-- 箇条書き
-- 箇条書き
-
-[リンクの文字](https://example.com/)
-
-Obsidianに保存した画像は、通常の画像記法または ![[image.jpg]] で貼り付けてTomosへ送信できます。
-
-[[別の記事]]
 `;
 
 const TOMOS_ARTICLE_TEMPLATE_EN = `---
@@ -97,27 +83,13 @@ draft: false
 tags:
   - diary
   - Tomos
-# Add this only when announcing on social media. Add "  - bluesky" on the next line to post to Bluesky.
+# Bluesky announcements are enabled. Remove the social item to skip an announcement.
 social:
+  - bluesky
 # Add social_text to provide your own post text. Tomos generates it automatically when omitted.
 ---
 
-# Article title
 
-Write your article here.
-
-## Heading
-
-Write a paragraph.
-
-- List item
-- List item
-
-[Link text](https://example.com/)
-
-Vault images can be added using Markdown image syntax or ![[image.jpg]] and will be sent to Tomos.
-
-[[Another article]]
 `;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
