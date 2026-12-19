@@ -22,3 +22,12 @@ jobs:
         env:
           TZ: Asia/Tokyo
       - run: npm run build
+      - name: Package Obsidian manual-install files
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomos-publisher-manual-install
+          path: |
+            main.js
+            manifest.json
+          if-no-files-found: error
+          retention-days: 7
