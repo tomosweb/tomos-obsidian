@@ -1,7 +1,7 @@
 {
   "id": "tomos-publisher",
   "name": "Tomos Publisher",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "minAppVersion": "1.5.0",
   "description": "Publish Markdown and optimized images from Desktop and Mobile to Tomos Core or GitHub.",
   "author": "Tomos",
